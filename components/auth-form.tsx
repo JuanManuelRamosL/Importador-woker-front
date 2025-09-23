@@ -30,16 +30,32 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
 
     try {
       console.log("[v0] Login attempt for:", email)
-      await new Promise((resolve) => setTimeout(resolve, 1000))
 
-      onAuthSuccess({
-        id: 1,
-        name: "Usuario Demo",
-        email: email,
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
       })
+
+      if (response.ok) {
+        const loginData = await response.json()
+        console.log("[v0] Login successful:", loginData)
+
+        if (loginData.token) {
+          localStorage.setItem("authToken", loginData.token)
+        }
+
+        onAuthSuccess(loginData.user)
+      } else {
+        const errorData = await response.json()
+        console.error("[v0] Login error:", errorData)
+        setError(errorData.error || "Credenciales inválidas")
+      }
     } catch (err) {
-      console.error("[v0] Login error:", err)
-      setError("Error al iniciar sesión")
+      console.error("[v0] Login connection error:", err)
+      setError("Error de conexión con el servidor")
     } finally {
       setIsLoading(false)
     }
